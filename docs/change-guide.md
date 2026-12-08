@@ -248,8 +248,8 @@ systemctl restart billrelay
 
 1. **Version Bump:** Update `BillRelay.csproj` `<Version>`
 2. **Changelog:** Document changes
-3. **Tag:** `git tag v1.x.x`
-4. **Build:** `dotnet publish -c Release`
+3. **Tag:** `git tag v1.x.x` and push the tag
+4. **Publish:** Create a GitHub release for the tag; the `github-release.yml` workflow builds the versioned runtime archives and attaches them to the release
 5. **Deploy:** Follow deployment guide
 6. **Verify:** Check logs for successful cycles
 

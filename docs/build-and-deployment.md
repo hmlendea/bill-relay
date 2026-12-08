@@ -72,7 +72,7 @@ jobs:
 
 **Triggers:** Push/PR to any branch
 **Runs:** Restore → Build → Test
-**Artifacts:** None published (add for releases)
+**Artifacts:** None published (the release workflow publishes release assets)
 
 **Security Workflow:** `.github/workflows/security.yml`
 
@@ -123,6 +123,22 @@ jobs:
 
 **Triggers:** Push/PR to `master`, weekly schedule (`0 0 * * 0`)
 **Runs:** Restore dependencies → Check vulnerable packages → CodeQL analysis
+
+**Release Workflow:** `.github/workflows/github-release.yml`
+
+```yaml
+name: GitHub Release
+
+on:
+  release:
+    types: [ published ]
+
+permissions:
+  contents: write
+```
+
+**Triggers:** A published GitHub release
+**Runs:** Determine the .NET version from `BillRelay/BillRelay.csproj`, setup .NET, extract the version from the release tag, build the versioned runtime archives through the shared release script, and attach the `bill-relay_<version>_<runtime>.zip` artefacts to the release via `softprops/action-gh-release`.
 
 ## Deployment
 
