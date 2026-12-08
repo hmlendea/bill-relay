@@ -66,10 +66,10 @@ BillRelay.slnx                          # SDK-style solution file
 │   ├── BillRelay.ArchitectureTests.csproj
 │   └── DependencyTests.cs
 ├── email-template.xml                  # Email template (Subject/Body with {ProviderName})
-├── release.sh                          # Release script (delegates to external script)
 ├── .github/
 │   └── workflows/
 │       ├── dotnet.yml                  # CI pipeline (build, test)
+│       ├── github-release.yml          # GitHub Release (build and publish release assets)
 │       └── security.yml                # Security scan (vulnerable packages, CodeQL)
 ├── ARCHITECTURE.md                     # Root architecture documentation
 ├── README.md                           # Project overview and usage
@@ -117,7 +117,7 @@ BillRelay.slnx                          # SDK-style solution file
 ## Naming Conventions
 
 - **Projects**: PascalCase, suffix indicates type (`.UnitTests`, `.IntegrationTests`, `.ArchitectureTests`)
-- **Files**: PascalCase for types, kebab-case for non-code (`email-template.xml`, `release.sh`)
+- **Files**: PascalCase for types, kebab-case for non-code (`email-template.xml`, `github-release.yml`)
 - **Namespaces**: Mirror folder structure exactly
 - **Interfaces**: `I` prefix (`IStateStore`, `IBillSender`)
 - **Settings classes**: `*Settings` suffix

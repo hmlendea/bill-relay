@@ -70,8 +70,9 @@ BillRelay.UnitTests/          # Unit tests (NUnit + Moq)
 BillRelay.IntegrationTests/   # Integration tests (file system, real components)
 BillRelay.ArchitectureTests/  # ArchUnit.NET architecture tests
 email-template.xml            # Email template (copied to output)
-release.sh                    # Release script
 .github/workflows/dotnet.yml  # CI pipeline
+.github/workflows/github-release.yml  # GitHub Release (build and publish release assets)
+.github/workflows/security.yml        # Security scan
 ```
 
 ## Key Technologies

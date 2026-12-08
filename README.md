@@ -1,4 +1,5 @@
 [![Donate](https://img.shields.io/badge/-%E2%99%A5%20Donate-%23ff69b4)](https://hmlendea.go.ro/funding)
+[![Latest Release](https://img.shields.io/github/v/release/hmlendea/bill-relay)](https://github.com/hmlendea/bill-relay/releases/latest)
 [![Build Status](https://github.com/hmlendea/bill-relay/actions/workflows/dotnet.yml/badge.svg)](https://github.com/hmlendea/bill-relay/actions/workflows/dotnet.yml)
 [![Security Scan](https://github.com/hmlendea/bill-relay/actions/workflows/security.yml/badge.svg)](https://github.com/hmlendea/bill-relay/actions/workflows/security.yml)
 [![License](https://img.shields.io/github/license/hmlendea/bill-relay)](https://github.com/hmlendea/bill-relay/blob/master/LICENSE)
@@ -29,6 +30,7 @@ Bill Relay is a .NET 10 worker service that monitors an IMAP inbox for supported
   - [Build](#build)
   - [Run](#run)
   - [Test](#test)
+  - [Release](#release)
   - [Dependencies](#dependencies)
 - [GitHub Actions](#github-actions)
 - [Project Structure](#project-structure)
@@ -37,6 +39,7 @@ Bill Relay is a .NET 10 worker service that monitors an IMAP inbox for supported
 - [Deployment](#deployment)
 - [Contributing](#contributing)
 - [Security](#security)
+- [Code of Conduct](#code-of-conduct)
 - [Project Engagement](#project-engagement)
 - [License](#license)
 
@@ -71,6 +74,8 @@ The worker polls the configured mailbox, processes messages newer than the effec
 - The service relies on the external NuciNotifications API and its configured SMTP delivery path.
 
 ## 📦 Installation
+
+[![Obtain it from GitHub](https://raw.githubusercontent.com/hmlendea/readme-assets/master/badges/stores/github.png)](https://github.com/hmlendea/bill-relay/releases)
 
 ### Installation from Source
 
@@ -192,6 +197,18 @@ The integration test that validates local `.eml` samples can be enabled with:
 BILLRELAY_EXAMPLE_DIRECTORY="/path/to/email-samples" dotnet test BillRelay.IntegrationTests/BillRelay.IntegrationTests.csproj
 ```
 
+### Release
+
+Releases are published through the [GitHub Release](https://github.com/hmlendea/bill-relay/blob/master/.github/workflows/github-release.yml) workflow. Publishing a GitHub release triggers the workflow, which builds the versioned `bill-relay_<version>_<runtime>.zip` archives for every supported runtime and attaches them to the release.
+
+To publish a new release:
+
+1. Determine the version from the GitHub tag (for example `v1.2.0`, published as `1.2.0`).
+2. Create and push a tag for the release.
+3. Publish a GitHub release for that tag.
+
+The workflow downloads and executes the external helper script from `https://raw.githubusercontent.com/hmlendea/dotnet-release-scripts/refs/heads/master/dotnet/10.0.sh` to build the artefacts.
+
 ### Dependencies
 
 | Package | Version | Scope | Purpose |
@@ -207,6 +224,7 @@ BILLRELAY_EXAMPLE_DIRECTORY="/path/to/email-samples" dotnet test BillRelay.Integ
 | Workflow | Purpose | What it does |
 |----------|---------|--------------|
 | [dotnet.yml](https://github.com/hmlendea/bill-relay/blob/master/.github/workflows/dotnet.yml) | Validate the .NET solution | Restores dependencies, builds the solution, and runs tests. |
+| [github-release.yml](https://github.com/hmlendea/bill-relay/blob/master/.github/workflows/github-release.yml) | Package and publish release assets | On a published release, builds the versioned runtime archives and attaches them to the GitHub release. |
 | [security.yml](https://github.com/hmlendea/bill-relay/blob/master/.github/workflows/security.yml) | Security scanning | Checks for vulnerable packages and runs CodeQL static analysis. |
 
 ## 🗂️ Project Structure
