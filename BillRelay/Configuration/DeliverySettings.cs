@@ -1,11 +1,16 @@
+using System.Text.Json.Serialization;
+
 namespace BillRelay.Configuration
 {
     public sealed class DeliverySettings
     {
-        public string Recipient { get; set; } = string.Empty;
+        [JsonPropertyName("recipients")]
+        public string[] Recipients { get; set; } = [];
 
+        [JsonPropertyName("senderName")]
         public string SenderName { get; set; } = "BillRelay";
 
+        [JsonPropertyName("templatePath")]
         public string TemplatePath { get; set; } = "email-template.xml";
     }
 }

@@ -160,8 +160,9 @@ if (await _stateStore.IsProcessedAsync(deliveryId, cancellationToken))
 ```csharp
 public async Task SendAsync(MimePart attachment, string providerName, CancellationToken ct)
 {
-    // 1. Validate recipient
-    _ = new MailAddress(settings.Value.Delivery.Recipient);
+    // 1. Validate recipients
+    foreach (string recipient in settings.Value.Delivery.Recipients)
+        _ = new MailAddress(recipient);
 
     // 2. Load template
     var template = LoadTemplate(settings.Value.Delivery.TemplatePath);
@@ -174,12 +175,15 @@ public async Task SendAsync(MimePart attachment, string providerName, Cancellati
     var bill = await BuildAttachmentAsync(attachment, ct);
 
     // 5. Send via NuciNotifications
-    await client.SendEmail(
-        settings.Value.Delivery.SenderName,
-        settings.Value.Delivery.Recipient,
-        subject,
-        body,
-        [bill]);
+    foreach (string recipient in settings.Value.Delivery.Recipients)
+    {
+        await client.SendEmail(
+            settings.Value.Delivery.SenderName,
+            recipient,
+            subject,
+            body,
+            [bill]);
+    }
 }
 
 private async Task<EmailAttachmentRequest> BuildAttachmentAsync(MimePart attachment, CancellationToken ct)

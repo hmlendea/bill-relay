@@ -67,8 +67,8 @@ private static void ValidateSettings(BillRelaySettings settings, NuciNotificatio
         throw new InvalidOperationException("Storage StateFilePath is required");
 
     // Delivery
-    if (string.IsNullOrWhiteSpace(settings.Delivery.Recipient))
-        throw new InvalidOperationException("Delivery Recipient is required");
+    if (settings.Delivery.Recipients.Length == 0)
+        throw new InvalidOperationException("Delivery Recipients are required");
 }
 ```
 

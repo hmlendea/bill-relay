@@ -111,7 +111,7 @@ The subsequent settings are recognised:
 
 | Section | Key | Type | Default | Required | Description |
 |---------|-----|------|---------|----------|-------------|
-| `delivery` | `recipient` | string | — | Yes | Destination email address. |
+| `delivery` | `recipients` | string[] | — | Yes | Destination email addresses. |
 | `delivery` | `senderName` | string | `BillRelay` | No | Display name used for forwarded email. |
 | `delivery` | `templatePath` | string | `email-template.xml` | Yes | Forwarded-email XML template path. |
 | `imap` | `server`, `port`, `mailbox`, `username`, `password` | string/integer | — | Yes | IMAP connection settings. |

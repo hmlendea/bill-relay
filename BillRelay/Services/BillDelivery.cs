@@ -58,7 +58,9 @@ namespace BillRelay.Services
                     "The notification email was sent.",
                     new LogInfo(BillRelayInfoKey.AttachmentId, attachmentId),
                     new LogInfo(BillRelayInfoKey.ProviderName, providerName),
-                    new LogInfo(BillRelayInfoKey.Recipient, settings.Value.Delivery.Recipient));
+                    new LogInfo(
+                        BillRelayInfoKey.Recipient,
+                        string.Join(", ", settings.Value.Delivery.Recipients)));
                 await stateStore.MarkProcessedAsync(deliveryId, messageId, CancellationToken.None);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -73,7 +75,9 @@ namespace BillRelay.Services
                     exception,
                     new LogInfo(BillRelayInfoKey.AttachmentId, attachmentId),
                     new LogInfo(BillRelayInfoKey.ProviderName, providerName),
-                    new LogInfo(BillRelayInfoKey.Recipient, settings.Value.Delivery.Recipient),
+                    new LogInfo(
+                        BillRelayInfoKey.Recipient,
+                        string.Join(", ", settings.Value.Delivery.Recipients)),
                     new LogInfo(BillRelayInfoKey.Reason, "The notification email could not be sent."));
                 throw;
             }
