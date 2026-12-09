@@ -141,6 +141,98 @@ namespace BillRelay.UnitTests.Services
         }
 
         [Test]
+        public async Task GivenACheckpoint_WhenSavingAndReloadingIt_ThenAllCheckpointFieldsArePreserved()
+        {
+            await stateStore.InitializeAsync(CancellationToken.None);
+            ImapCheckpoint checkpoint = new()
+            {
+                UidValidity = 7,
+                LastProcessedUid = 42,
+                LastProcessedDate = new DateTimeOffset(2026, 10, 22, 12, 0, 0, TimeSpan.Zero)
+            };
+
+            await stateStore.SaveCheckpointAsync(checkpoint, CancellationToken.None);
+            ImapCheckpoint loaded = await stateStore.GetCheckpointAsync(CancellationToken.None);
+
+            Assert.That(loaded.UidValidity, Is.EqualTo(checkpoint.UidValidity));
+            Assert.That(loaded.LastProcessedUid, Is.EqualTo(checkpoint.LastProcessedUid));
+            Assert.That(loaded.LastProcessedDate, Is.EqualTo(checkpoint.LastProcessedDate));
+        }
+
+        [Test]
+        public async Task GivenNoCheckpointFile_WhenLoadingTheCheckpoint_ThenAnEmptyCheckpointIsReturned()
+        {
+            await stateStore.InitializeAsync(CancellationToken.None);
+
+            ImapCheckpoint checkpoint = await stateStore.GetCheckpointAsync(CancellationToken.None);
+
+            Assert.That(checkpoint.UidValidity, Is.Zero);
+            Assert.That(checkpoint.LastProcessedUid, Is.Zero);
+            Assert.That(checkpoint.LastProcessedDate, Is.Null);
+        }
+
+        [Test]
+        public async Task GivenAnAlreadyProcessedAttachment_WhenMarkingItAgain_ThenTheRecordIsNotDuplicated()
+        {
+            await stateStore.InitializeAsync(CancellationToken.None);
+
+            await stateStore.MarkProcessedAsync("attachment1", "message1", CancellationToken.None);
+            await stateStore.MarkProcessedAsync("attachment1", "message2", CancellationToken.None);
+
+            string json = await File.ReadAllTextAsync(temporaryStatePath);
+            Assert.That(
+                json.Split("\"attachment1\"").Length - 1,
+                Is.EqualTo(1));
+            Assert.That(await stateStore.IsProcessedAsync("attachment1", CancellationToken.None));
+        }
+
+        [TestCase(0, 0)]
+        [TestCase(-1, -1)]
+        public async Task GivenDisabledRetentionLimits_WhenApplyingRetention_ThenAllRecordsArePreserved(
+            int maximumAgeDays,
+            int maximumFiles)
+        {
+            string timestamp = DateTimeOffset.UtcNow.AddDays(-1000)
+                .ToString("O", CultureInfo.InvariantCulture);
+            string json = $$"""
+            [
+              {"id":"old1","messageId":"message1","processedAt":"{{timestamp}}"},
+              {"id":"old2","messageId":"message2","processedAt":"{{timestamp}}"}
+            ]
+            """;
+            await File.WriteAllTextAsync(temporaryStatePath, json);
+            await stateStore.InitializeAsync(CancellationToken.None);
+
+            await stateStore.ApplyRetentionAsync(maximumAgeDays, maximumFiles, CancellationToken.None);
+
+            Assert.That(await stateStore.IsProcessedAsync("old1", CancellationToken.None));
+            Assert.That(await stateStore.IsProcessedAsync("old2", CancellationToken.None));
+        }
+
+        [Test]
+        public async Task GivenAnAgeLimitAndNoFileLimit_WhenApplyingRetention_ThenOnlyExpiredRecordsAreDeleted()
+        {
+            DateTimeOffset currentTime = DateTimeOffset.UtcNow;
+            string expiredTimestamp = currentTime.AddDays(-10).ToString("O", CultureInfo.InvariantCulture);
+            string recentTimestamp = currentTime.ToString("O", CultureInfo.InvariantCulture);
+            string json = $$"""
+            [
+              {"id":"expired","messageId":"message1","processedAt":"{{expiredTimestamp}}"},
+              {"id":"recent1","messageId":"message2","processedAt":"{{recentTimestamp}}"},
+              {"id":"recent2","messageId":"message3","processedAt":"{{recentTimestamp}}"}
+            ]
+            """;
+            await File.WriteAllTextAsync(temporaryStatePath, json);
+            await stateStore.InitializeAsync(CancellationToken.None);
+
+            await stateStore.ApplyRetentionAsync(7, 0, CancellationToken.None);
+
+            Assert.That(await stateStore.IsProcessedAsync("expired", CancellationToken.None), Is.False);
+            Assert.That(await stateStore.IsProcessedAsync("recent1", CancellationToken.None));
+            Assert.That(await stateStore.IsProcessedAsync("recent2", CancellationToken.None));
+        }
+
+        [Test]
         public async Task GivenOldRecords_WhenApplyingRetention_ThenTheOldRecordsAreDeleted()
         {
             DateTimeOffset currentTime = DateTimeOffset.UtcNow;

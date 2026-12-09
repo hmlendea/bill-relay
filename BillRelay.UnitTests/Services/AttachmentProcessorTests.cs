@@ -169,6 +169,50 @@ namespace BillRelay.UnitTests.Services
                 Times.Once);
         }
 
+        [TestCase("E.ON/Test", "E.ON_Test_test.pdf")]
+        [TestCase("E-bloc", "E-bloc_test.pdf")]
+        public async Task GivenAProviderWithInvalidCharacters_WhenSavingAnAttachment_ThenTheProviderIsSanitized(
+            string providerName,
+            string expectedFileName)
+        {
+            using MimePart attachment = CreateMimePart("test.pdf", "application/pdf", "%PDF-test");
+
+            await processor.ProcessAsync(attachment, "attachment", providerName, CancellationToken.None);
+
+            Assert.That(
+                Directory.GetFiles(temporaryDirectory).Select(Path.GetFileName),
+                Is.EquivalentTo((string[])[expectedFileName]));
+        }
+
+        [Test]
+        public async Task GivenAnExcessivelyLongFileName_WhenProcessingIt_ThenTheNameIsTruncated()
+        {
+            string longFileName = new string('a', 300) + ".pdf";
+            using MimePart attachment = CreateMimePart(longFileName, "application/pdf", "%PDF-test");
+
+            await processor.ProcessAsync(attachment, "attachment", CancellationToken.None);
+
+            string[] files = Directory.GetFiles(temporaryDirectory);
+            Assert.That(files, Has.Length.EqualTo(1));
+            Assert.That(Path.GetFileName(files[0]), Has.Length.EqualTo(255));
+            Assert.That(Path.GetFileName(files[0]), Does.StartWith("aaaa"));
+        }
+
+        [Test]
+        public async Task GivenAnAttachmentWithoutAFileName_WhenProcessingIt_ThenTheDefaultNameIsUsed()
+        {
+            using MimePart attachment = new("application/pdf")
+            {
+                Content = new MimeContent(new MemoryStream(Encoding.UTF8.GetBytes("%PDF-test")))
+            };
+
+            await processor.ProcessAsync(attachment, "attachment", CancellationToken.None);
+
+            Assert.That(
+                Directory.GetFiles(temporaryDirectory).Select(Path.GetFileName),
+                Is.EquivalentTo((string[])["attachment_attachment.pdf"]));
+        }
+
         [Test]
         public void GivenANonPartAttachment_WhenProcessingIt_ThenItIsRejectedWithoutCreatingFiles()
         {
