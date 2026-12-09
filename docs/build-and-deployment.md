@@ -50,28 +50,9 @@ BillRelay.slnx
 
 **Workflow:** `.github/workflows/dotnet.yml`
 
-```yaml
-name: .NET
-on: [push, pull_request]
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.0.x'
-      - name: Restore
-        run: dotnet restore BillRelay.slnx
-      - name: Build
-        run: dotnet build BillRelay.slnx --no-restore
-      - name: Test
-        run: dotnet test BillRelay.slnx --no-restore --verbosity normal
-```
+The workflow runs on pushes and pull requests targeting `master`. It checks out the repository, derives the .NET version from `BillRelay/BillRelay.csproj`, installs the matching .NET SDK, restores dependencies, builds the solution, and runs all tests.
 
-**Triggers:** Push/PR to any branch
-**Runs:** Restore → Build → Test
+**Runs:** Determine .NET version → Restore → Build → Test
 **Artifacts:** None published (the release workflow publishes release assets)
 
 **Security Workflow:** `.github/workflows/security.yml`

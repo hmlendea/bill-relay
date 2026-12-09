@@ -330,8 +330,9 @@ This project uses GitHub Actions for automated security scanning:
 **Triggers:** Push/PR to `master`
 
 **Security-Relevant Steps:**
+- `Determine the .NET version` — Derives the SDK version from `BillRelay/BillRelay.csproj`
 - `dotnet restore` — Restores dependencies with lock file integrity
-- `dotnet build` — Compiles with warnings as errors
+- `dotnet build` — Compiles the solution
 - `dotnet test` — Runs unit, integration, and architecture tests
 
 ## Related Documentation
