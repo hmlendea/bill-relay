@@ -47,5 +47,19 @@ namespace BillRelay.UnitTests.Services
                 EmailAgePolicy.GetCutoff(settings, CurrentTime, CurrentTime.AddDays(-10)),
                 Is.EqualTo(CurrentTime.AddDays(-5)));
         }
+
+        [TestCase(null, false)]
+        [TestCase(-1, false)]
+        [TestCase(0, true)]
+        public void GivenAnArrivalTime_WhenCheckingEligibility_ThenTheCutoffIsInclusive(
+            int? arrivalOffsetSeconds,
+            bool expectedEligibility)
+        {
+            DateTimeOffset? arrival = arrivalOffsetSeconds.HasValue
+                ? CurrentTime.AddSeconds(arrivalOffsetSeconds.Value)
+                : null;
+
+            Assert.That(EmailAgePolicy.IsEligible(arrival, CurrentTime), Is.EqualTo(expectedEligibility));
+        }
     }
 }

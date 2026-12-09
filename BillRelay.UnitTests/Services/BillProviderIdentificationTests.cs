@@ -72,14 +72,79 @@ namespace BillRelay.UnitTests.Services
             Assert.That(BillProviderIdentification.IdentifyProvider(message), Is.Null);
         }
 
-        private static MimeMessage BuildMessage(string subject, string body)
+        [TestCase("Factura", "", "no-reply@vodafone.ro", "Vodafone")]
+        [TestCase("Factura", "", "invoices@eon.ro", "E.ON")]
+        [TestCase("Factura", "", "billing@mail.myline-eon.ro", "E.ON")]
+        [TestCase("Factura", "", "contact@myelectrica.ro", "Electrica Furnizare")]
+        [TestCase("Factura", "", "office@e-bloc.ro", "E-bloc")]
+        public void GivenABillSenderDomain_WhenIdentifyingItsProvider_ThenTheSenderProviderIsReturned(
+            string subject,
+            string body,
+            string senderAddress,
+            string expectedProvider)
+        {
+            using MimeMessage message = BuildMessage(subject, body, senderAddress);
+
+            Assert.That(
+                BillProviderIdentification.IdentifyProvider(message),
+                Is.EqualTo(expectedProvider));
+        }
+
+        [TestCase("Factura", "https://www.example.com/ https://www.example.org/bills")]
+        [TestCase("Factura", "Niciun link aici.")]
+        public void GivenNoIdentifiableProvider_WhenIdentifyingItsProvider_ThenNoProviderIsReturned(
+            string subject,
+            string body)
+        {
+            using MimeMessage message = BuildMessage(subject, body, "alias@example.com");
+
+            Assert.That(BillProviderIdentification.IdentifyProvider(message), Is.Null);
+        }
+
+        [TestCase("Factura ta Vodafone a fost emisa", "https://www.vodafone.ro/", "invoices@eon.ro", null)]
+        [TestCase("Factura ta Vodafone a fost emisa", "https://www.vodafone.ro/", "no-reply@vodafone.ro", "Vodafone")]
+        public void GivenConflictingProviderEvidence_WhenIdentifyingItsProvider_ThenTheResultFollowsTheDistinctProviders(
+            string subject,
+            string body,
+            string senderAddress,
+            string? expectedProvider)
+        {
+            using MimeMessage message = BuildMessage(subject, body, senderAddress);
+
+            Assert.That(
+                BillProviderIdentification.IdentifyProvider(message),
+                Is.EqualTo(expectedProvider));
+        }
+
+        [TestCase("Newsletter")]
+        [TestCase("Payment reminder")]
+        public void GivenANonBillingSubject_WhenIdentifyingItsProvider_ThenNoProviderIsReturned(
+            string subject)
+        {
+            using MimeMessage message = BuildMessage(subject, "https://www.vodafone.ro/", "no-reply@vodafone.ro");
+
+            Assert.That(BillProviderIdentification.IdentifyProvider(message), Is.Null);
+        }
+
+        [Test]
+        public void GivenAMessageWithoutASubject_WhenIdentifyingItsProvider_ThenNoProviderIsReturned()
+        {
+            using MimeMessage message = BuildMessage(null, "https://www.vodafone.ro/", "no-reply@vodafone.ro");
+
+            Assert.That(BillProviderIdentification.IdentifyProvider(message), Is.Null);
+        }
+
+        private static MimeMessage BuildMessage(string? subject, string body, string senderAddress = "alias@example.com")
         {
             MimeMessage message = new()
             {
-                Subject = subject,
                 Body = new TextPart("html") { Text = body }
             };
-            message.From.Add(new MailboxAddress("DummyUser", "alias@example.com"));
+            if (subject is not null)
+            {
+                message.Subject = subject;
+            }
+            message.From.Add(new MailboxAddress("DummyUser", senderAddress));
 
             return message;
         }

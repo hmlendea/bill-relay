@@ -154,6 +154,52 @@ namespace BillRelay.UnitTests.Services.Attachments
             Assert.That(await downloader.DownloadBillAsync(message, "1:2", CancellationToken.None), Is.Null);
         }
 
+        [Test]
+        public async Task GivenADownloadLink_WhenDownloadingTheBill_ThenTheMessageIdentifierIsUsedInTheFileName()
+        {
+            using MimeMessage message = BuildMessage(
+                "Factura ta E.ON",
+                "<a href=\"https://www.eon.ro/descarca-factura?ac=002103941994&amp;token=tokenValue\">Descarcă</a>");
+
+            using MimePart bill = (await downloader.DownloadBillAsync(
+                message,
+                "7:42",
+                CancellationToken.None))!;
+
+            Assert.That(bill.FileName, Is.EqualTo("E.ON_Factura_7_42.pdf"));
+        }
+
+        [TestCase("text/html")]
+        [TestCase("application/octet-stream")]
+        public async Task GivenAnUnexpectedResponseContentType_WhenDownloadingTheBill_ThenNoBillIsReturned(
+            string mediaType)
+        {
+            handler.ResponseFactory = _ => new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("", Encoding.UTF8, mediaType)
+            };
+            using MimeMessage message = BuildMessage(
+                "Factura ta E.ON",
+                "<a href=\"https://www.eon.ro/descarca-factura?ac=002103941994&amp;token=tokenValue\">Descarcă</a>");
+
+            Assert.That(await downloader.DownloadBillAsync(message, "1:2", CancellationToken.None), Is.Null);
+        }
+
+        [Test]
+        public void GivenCancellation_WhenDownloadingTheBill_ThenTheOperationIsCancelled()
+        {
+            using MimeMessage message = BuildMessage(
+                "Factura ta E.ON",
+                "<a href=\"https://www.eon.ro/descarca-factura?ac=002103941994&amp;token=tokenValue\">Descarcă</a>");
+            using CancellationTokenSource cancellation = new();
+            cancellation.Cancel();
+            handler.ResponseFactory = _ => throw new OperationCanceledException(cancellation.Token);
+
+            Assert.That(
+                () => downloader.DownloadBillAsync(message, "1:2", cancellation.Token),
+                Throws.InstanceOf<OperationCanceledException>());
+        }
+
         private static MimeMessage BuildMessage(string subject, string htmlBody) => new()
         {
             Subject = subject,

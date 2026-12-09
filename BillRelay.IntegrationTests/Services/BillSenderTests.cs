@@ -101,5 +101,116 @@ namespace BillRelay.IntegrationTests.Services
                 Times.Exactly(settings.Delivery.Recipients.Length));
             Assert.That(deliveredRecipients, Is.EqualTo(settings.Delivery.Recipients));
         }
+
+        [Test]
+        public async Task GivenProviderNameWithHtmlCharacters_WhenSendingABill_ThenTheBodyIsHtmlEncoded()
+        {
+            string templatePath = Path.GetTempFileName();
+            await File.WriteAllTextAsync(
+                templatePath,
+                "<EmailTemplate><Subject>{ProviderName}</Subject><Body>{ProviderName}</Body></EmailTemplate>");
+            try
+            {
+                Mock<INuciNotificationsClient> client = new(MockBehavior.Strict);
+                client.Setup(notification => notification.SendEmail(
+                        "BillRelay",
+                        "recipient@example.com",
+                        "<Provider>",
+                        "&lt;Provider&gt;",
+                        It.IsAny<IEnumerable<EmailAttachmentRequest>>()))
+                    .Returns(Task.CompletedTask);
+                BillSender sender = new(
+                    client.Object,
+                    Options.Create(new BillRelaySettings
+                    {
+                        Delivery = new()
+                        {
+                            Recipients = ["recipient@example.com"],
+                            TemplatePath = templatePath
+                        }
+                    }),
+                    Mock.Of<ILogger>());
+                using MimePart attachment = BuildAttachment("bill.pdf", "%PDF-test");
+
+                await sender.SendAsync(attachment, "<Provider>", CancellationToken.None);
+
+                client.VerifyAll();
+            }
+            finally
+            {
+                File.Delete(templatePath);
+            }
+        }
+
+        [Test]
+        public void GivenNoRecipients_WhenValidatingConfiguration_ThenTheConfigurationIsRejected()
+        {
+            string templatePath = Path.GetTempFileName();
+
+            try
+            {
+                BillRelaySettings settings = new()
+                {
+                    Delivery = new() { TemplatePath = templatePath }
+                };
+                BillSender sender = new(
+                    Mock.Of<INuciNotificationsClient>(),
+                    Options.Create(settings),
+                    Mock.Of<ILogger>());
+
+                Assert.That(() => sender.ValidateConfiguration(), Throws.TypeOf<InvalidDataException>());
+            }
+            finally
+            {
+                File.Delete(templatePath);
+            }
+        }
+
+        [Test]
+        public async Task GivenAPathLikeAttachmentName_WhenSendingABill_ThenOnlyTheFileNameIsForwarded()
+        {
+            string templatePath = Path.GetTempFileName();
+            await File.WriteAllTextAsync(
+                templatePath,
+                "<EmailTemplate><Subject>Bill</Subject><Body>Bill</Body></EmailTemplate>");
+            try
+            {
+                Mock<INuciNotificationsClient> client = new(MockBehavior.Strict);
+                client.Setup(notification => notification.SendEmail(
+                        It.IsAny<string>(),
+                        It.IsAny<string>(),
+                        It.IsAny<string>(),
+                        It.IsAny<string>(),
+                        It.Is<IEnumerable<EmailAttachmentRequest>>(attachments =>
+                            attachments.Single().FileName == "bill.pdf")))
+                    .Returns(Task.CompletedTask);
+                BillSender sender = new(
+                    client.Object,
+                    Options.Create(new BillRelaySettings
+                    {
+                        Delivery = new()
+                        {
+                            Recipients = ["recipient@example.com"],
+                            TemplatePath = templatePath
+                        }
+                    }),
+                    Mock.Of<ILogger>());
+                using MimePart attachment = BuildAttachment("folder\\bill.pdf", "%PDF-test");
+
+                await sender.SendAsync(attachment, "Vodafone", CancellationToken.None);
+
+                client.VerifyAll();
+            }
+            finally
+            {
+                File.Delete(templatePath);
+            }
+        }
+
+        private static MimePart BuildAttachment(string fileName, string content) => new("application/pdf")
+        {
+            FileName = fileName,
+            Content = new MimeContent(new MemoryStream(Encoding.UTF8.GetBytes(content)))
+        };
     }
 }

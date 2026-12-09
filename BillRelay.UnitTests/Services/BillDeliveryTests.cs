@@ -91,5 +91,38 @@ namespace BillRelay.UnitTests.Services
             processor.VerifyNoOtherCalls();
             sender.VerifyNoOtherCalls();
         }
+
+        [Test]
+        public void GivenCancellationDuringProcessing_WhenDelivering_ThenTheOperationIsCancelledAndNotRecorded()
+        {
+            Mock<IAttachmentProcessor> processor = new();
+            Mock<IBillSender> sender = new(MockBehavior.Strict);
+            Mock<IStateStore> store = new();
+            Mock<ILogger> logger = new();
+            using CancellationTokenSource cancellation = new();
+            cancellation.Cancel();
+            processor.Setup(instance => instance.ProcessAsync(
+                    It.IsAny<MimePart>(), "attachment", "Vodafone", cancellation.Token))
+                .ThrowsAsync(new OperationCanceledException(cancellation.Token));
+            store.Setup(instance => instance.IsProcessedAsync("delivery:attachment", cancellation.Token))
+                .ReturnsAsync(false);
+            BillDelivery delivery = new(
+                processor.Object,
+                sender.Object,
+                store.Object,
+                logger.Object,
+                Options.Create(new BillRelaySettings()));
+
+            Assert.That(
+                () => delivery.DeliverAsync(
+                    new MimePart("application/pdf"),
+                    "attachment",
+                    "message",
+                    "Vodafone",
+                    cancellation.Token),
+                Throws.TypeOf<OperationCanceledException>());
+            store.Verify(instance => instance.MarkProcessedAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
     }
 }
