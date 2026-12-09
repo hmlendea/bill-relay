@@ -191,12 +191,14 @@ dotnet test --logger "console;verbosity=detailed"
 
 **GitHub Actions:** `.github/workflows/dotnet.yml`
 
+The workflow derives the .NET version from `BillRelay/BillRelay.csproj`, restores dependencies, builds the solution, and then runs the tests:
+
 ```yaml
 - name: Test
-  run: dotnet test --no-restore --verbosity normal
+  run: dotnet test --no-build --verbosity normal
 ```
 
-Runs on every push/PR to main branches.
+Runs on every push and pull request targeting `master`.
 
 ## Test Patterns
 

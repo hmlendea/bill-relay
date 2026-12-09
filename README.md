@@ -223,7 +223,7 @@ The workflow downloads and executes the external helper script from `https://raw
 
 | Workflow | Purpose | What it does |
 |----------|---------|--------------|
-| [dotnet.yml](https://github.com/hmlendea/bill-relay/blob/master/.github/workflows/dotnet.yml) | Validate the .NET solution | Restores dependencies, builds the solution, and runs tests. |
+| [dotnet.yml](https://github.com/hmlendea/bill-relay/blob/master/.github/workflows/dotnet.yml) | Validate the .NET solution | Derives the .NET version from the project, restores dependencies, builds the solution, and runs tests. |
 | [github-release.yml](https://github.com/hmlendea/bill-relay/blob/master/.github/workflows/github-release.yml) | Package and publish release assets | On a published release, builds the versioned runtime archives and attaches them to the GitHub release. |
 | [security.yml](https://github.com/hmlendea/bill-relay/blob/master/.github/workflows/security.yml) | Security scanning | Checks for vulnerable packages and runs CodeQL static analysis. |
 
