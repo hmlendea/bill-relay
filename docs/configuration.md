@@ -82,7 +82,7 @@ public sealed class BillRelaySettings
 
 | Property | JSON Key | Type | Default | Description |
 |----------|----------|------|---------|-------------|
-| `Recipient` | `recipient` | `string` | `""` | Email recipient address |
+| `Recipients` | `recipients` | `string[]` | `[]` | Email recipient addresses |
 | `SenderName` | `senderName` | `string` | `"BillRelay"` | Sender display name |
 | `TemplatePath` | `templatePath` | `string` | `"email-template.xml"` | Path to email template |
 
@@ -118,7 +118,8 @@ BILLRELAY__IMAP__PASSWORD=app-password
 BILLRELAY__NUCINOTIFICATIONSSETTINGS__BASEURL=https://api.example.com
 BILLRELAY__NUCINOTIFICATIONSSETTINGS__APIKEY=key
 BILLRELAY__NUCINOTIFICATIONSSETTINGS__HMACSHAREDSECRETKEY=secret
-BILLRELAY__DELIVERY__RECIPIENT=recipient@example.com
+BILLRELAY__DELIVERY__RECIPIENTS__0=recipient@example.com
+BILLRELAY__DELIVERY__RECIPIENTS__1=second.recipient@example.com
 BILLRELAY__STORAGE__DOWNLOADDIRECTORY=/data/bills
 BILLRELAY__STORAGE__STATEFILEPATH=/data/state/billrelay.json
 ```
@@ -146,7 +147,7 @@ builder.Configuration
 | `Imap.Server` | Non-empty | Implicit (connection fails) |
 | `Imap.Username` | Non-empty | Implicit (auth fails) |
 | `Imap.Password` | Non-empty | Implicit (auth fails) |
-| `Delivery.Recipient` | Valid email | `BillSender.ValidateConfiguration` |
+| `Delivery.Recipients` | At least one valid email | `BillSender.ValidateConfiguration` |
 | `Delivery.TemplatePath` | File exists, valid XML | `BillSender.ValidateConfiguration` |
 | `NuciNotifications.BaseUrl` | Absolute HTTPS | `Program.ValidateNotifications` |
 | `NuciNotifications.ApiKey` | Non-empty | `Program.ValidateNotifications` |

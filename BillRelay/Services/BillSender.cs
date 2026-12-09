@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Mail;
 using System.Threading;
@@ -31,7 +33,7 @@ namespace BillRelay.Services
 
         public void ValidateConfiguration()
         {
-            _ = new MailAddress(settings.Value.Delivery.Recipient);
+            ValidateRecipients(settings.Value.Delivery.Recipients);
             _ = LoadTemplate(settings.Value.Delivery.TemplatePath);
         }
 
@@ -41,7 +43,7 @@ namespace BillRelay.Services
             CancellationToken cancellationToken)
         {
             DeliverySettings delivery = settings.Value.Delivery;
-            _ = new MailAddress(delivery.Recipient);
+            ValidateRecipients(delivery.Recipients);
             EmailTemplateDataObject template = LoadTemplate(delivery.TemplatePath);
             string subject = template.Subject
                 .Replace(ProviderNamePlaceholder, providerName, StringComparison.Ordinal);
@@ -57,13 +59,31 @@ namespace BillRelay.Services
                 new LogInfo(BillRelayInfoKey.FileName, bill.FileName),
                 new LogInfo(BillRelayInfoKey.ContentLength, bill.Content.Length),
                 new LogInfo(BillRelayInfoKey.EncodedContentLength, bill.Content.Length));
-            cancellationToken.ThrowIfCancellationRequested();
-            await client.SendEmail(
-                delivery.SenderName,
-                delivery.Recipient,
-                subject,
-                body,
-                [bill]);
+            foreach (string recipient in delivery.Recipients)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                await client.SendEmail(
+                    delivery.SenderName,
+                    recipient,
+                    subject,
+                    body,
+                    [bill]);
+            }
+        }
+
+        private static void ValidateRecipients(IEnumerable<string> recipients)
+        {
+            string[] recipientAddresses = recipients.ToArray();
+
+            if (recipientAddresses.Length == 0)
+            {
+                throw new InvalidDataException("At least one email recipient is required.");
+            }
+
+            foreach (string recipient in recipientAddresses)
+            {
+                _ = new MailAddress(recipient);
+            }
         }
 
         private static async Task<EmailAttachmentRequest> BuildAttachmentAsync(
